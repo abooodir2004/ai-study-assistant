@@ -1,0 +1,13 @@
+# secrets and private data
+.env
+backend/data/
+
+# generated
+node_modules/
+dist/
+.angular/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store

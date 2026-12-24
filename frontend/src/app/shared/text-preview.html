@@ -1,0 +1,81 @@
+@let d = document();
+<section class="glass card">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-semibold">Extracted text</h2>
+    <div role="group" aria-label="Text version" class="flex rounded-xl border border-line p-1">
+      @for (option of views; track option.key) {
+        <button
+          type="button"
+          [attr.aria-pressed]="view() === option.key"
+          (click)="view.set(option.key)"
+          class="h-8 rounded-lg px-3 text-sm text-soft transition-colors hover:text-ink aria-pressed:bg-blue/20 aria-pressed:text-ink"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <div class="flex items-center gap-1 text-sm">
+      <button
+        type="button"
+        class="btn-icon"
+        [attr.aria-label]="'Previous ' + d.unit"
+        [disabled]="number() <= 1"
+        (click)="goTo(number() - 1)"
+      >
+        <svg lucideChevronLeft size="16"></svg>
+      </button>
+      <label class="flex items-center gap-2 text-soft">
+        <span class="capitalize">{{ d.unit }}</span>
+        <input
+          #box
+          type="number"
+          min="1"
+          class="field w-18 text-center"
+          [max]="d.page_count"
+          [value]="number()"
+          (change)="goTo(box.valueAsNumber); box.valueAsNumber = number()"
+        />
+        of {{ d.page_count }}
+      </label>
+      <button
+        type="button"
+        class="btn-icon"
+        [attr.aria-label]="'Next ' + d.unit"
+        [disabled]="number() >= d.page_count"
+        (click)="goTo(number() + 1)"
+      >
+        <svg lucideChevronRight size="16"></svg>
+      </button>
+    </div>
+  </div>
+
+  @if (pages.error() || !page()) {
+    <app-load-state [source]="pages" />
+  } @else {
+    <div class="transition-opacity" [class.opacity-50]="page()!.number !== number()">
+      @if (page()!.title || page()!.used_ocr) {
+        <p class="mb-3 flex items-center gap-2 text-sm text-soft">
+          {{ page()!.title }}
+          @if (page()!.used_ocr) {
+            <span class="tag" title="Recognised from a picture, so it may contain mistakes"
+              >OCR</span
+            >
+          }
+        </p>
+      }
+      <div class="grid gap-4" [class.lg:grid-cols-2]="view() === 'both'">
+        @for (panel of panels(); track panel.label) {
+          <figure class="min-w-0">
+            <figcaption class="mb-2 text-xs text-muted">
+              {{ panel.label }}, {{ panel.text.length | plural: 'character' }}
+            </figcaption>
+            <pre
+              tabindex="0"
+              class="max-h-136 overflow-auto rounded-xl border border-line/60 bg-void/70 p-4 font-sans text-[15px] leading-relaxed wrap-anywhere whitespace-pre-wrap text-soft"
+              >{{ panel.text || 'This page has no text.' }}</pre>
+          </figure>
+        }
+      </div>
+    </div>
+  }
+</section>

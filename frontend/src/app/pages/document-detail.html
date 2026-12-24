@@ -1,0 +1,56 @@
+<a
+  routerLink="/documents"
+  class="mb-4 inline-flex items-center gap-2 text-sm text-soft hover:text-ink"
+>
+  <svg lucideArrowLeft size="16"></svg> My Documents
+</a>
+
+@if (document.data(); as d) {
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <h1 class="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">
+      {{ d.name }}
+    </h1>
+    <app-document-actions [document]="d" [folders]="folders.data() ?? []" (deleted)="leave()" />
+  </header>
+
+  <div class="space-y-5">
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      <app-status-badge [status]="d.status" />
+      @if (d.is_sample) {
+        <span class="tag">Sample</span>
+      }
+      <dl class="contents">
+        @for (fact of facts(); track fact.label) {
+          <div class="flex min-w-0 gap-2">
+            <dt class="text-muted">{{ fact.label }}</dt>
+            <dd class="truncate">{{ fact.value }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+
+    @if (document.error(); as error) {
+      <app-notice tone="bad">Showing older data. {{ error }}</app-notice>
+    }
+    @if (d.error_message) {
+      <app-notice tone="bad">{{ d.error_message }}</app-notice>
+    }
+    @for (warning of d.warnings; track warning) {
+      <app-notice tone="warn">{{ warning }}</app-notice>
+    }
+
+    <section class="glass card">
+      <div class="mb-4 flex items-baseline justify-between gap-3">
+        <h2 class="font-semibold">Processing pipeline</h2>
+        <p class="text-xs text-muted">Select a stage to learn what it does</p>
+      </div>
+      <app-pipeline [steps]="d.steps" />
+    </section>
+
+    @if (d.status === 'ready') {
+      <app-text-preview [document]="d" />
+    }
+  </div>
+} @else {
+  <app-load-state [source]="document" />
+}

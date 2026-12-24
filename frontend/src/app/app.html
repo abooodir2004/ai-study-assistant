@@ -1,0 +1,83 @@
+<a
+  href="#main"
+  (click)="skipToContent($event, main)"
+  class="sr-only z-50 rounded-lg bg-blue px-4 py-2 text-void focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+>
+  Skip to content
+</a>
+
+<aside
+  class="fixed inset-y-0 left-0 z-30 hidden w-72 border-r border-line/60 bg-void/80 backdrop-blur-xl lg:block"
+>
+  <ng-container [ngTemplateOutlet]="sidebar" />
+</aside>
+
+<div
+  class="sticky top-0 z-20 flex items-center justify-between border-b border-line/60 bg-void/85 px-4 py-2 backdrop-blur-xl lg:hidden"
+>
+  <ng-container [ngTemplateOutlet]="brand" />
+  <button
+    type="button"
+    class="btn-icon"
+    aria-label="Open menu"
+    [attr.aria-expanded]="menuOpen()"
+    (click)="menuOpen.set(true)"
+  >
+    <svg lucideMenu size="18"></svg>
+  </button>
+</div>
+
+@if (menuOpen()) {
+  <div class="fixed inset-0 z-40 bg-void/70 lg:hidden" (click)="menuOpen.set(false)">
+    <aside
+      class="animate-rise relative h-full w-80 max-w-[88vw] border-r border-line bg-panel"
+      (click)="$event.stopPropagation()"
+    >
+      <button
+        type="button"
+        class="btn-icon absolute top-4 right-3 z-10"
+        aria-label="Close menu"
+        (click)="menuOpen.set(false)"
+      >
+        <svg lucideX size="18"></svg>
+      </button>
+      <ng-container [ngTemplateOutlet]="sidebar" />
+    </aside>
+  </div>
+}
+
+<main #main id="main" tabindex="-1" class="px-4 py-6 outline-none sm:px-6 lg:ml-72 lg:px-8 lg:py-8">
+  <div class="mx-auto max-w-6xl">
+    <router-outlet />
+  </div>
+</main>
+
+<ng-template #brand>
+  <div class="flex items-center gap-3">
+    <img src="favicon.svg" alt="" class="size-9" />
+    <span class="leading-tight font-semibold">AI Study Assistant</span>
+  </div>
+</ng-template>
+
+<ng-template #sidebar>
+  <div class="flex h-full flex-col overflow-y-auto p-4">
+    <div class="px-2 py-1"><ng-container [ngTemplateOutlet]="brand" /></div>
+    <nav aria-label="Main" class="mt-6 space-y-0.5">
+      @for (item of nav; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="bg-blue/15 text-ink! shadow-[inset_0_0_0_1px_rgb(59_157_255/0.35)]"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+          class="flex h-10 items-center gap-3 rounded-xl px-3 text-sm text-soft transition-colors hover:bg-raised/70 hover:text-ink"
+        >
+          <svg [lucideIcon]="item.icon" size="16" class="shrink-0"></svg>
+          <span class="flex-1 truncate">{{ item.label }}</span>
+          @if (item.phase > currentPhase) {
+            <span class="tag">Phase {{ item.phase }}</span>
+          }
+        </a>
+      }
+    </nav>
+  </div>
+</ng-template>

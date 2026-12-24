@@ -1,0 +1,79 @@
+<app-dialog heading="Upload documents" (closed)="closed.emit()">
+  <label class="mb-4 block text-sm text-soft">
+    Save to
+    <select
+      #select
+      class="field mt-1.5 w-full"
+      [disabled]="busy()"
+      (change)="target.set(select.value)"
+    >
+      <option value="">No folder</option>
+      @for (f of folders.data(); track f.id) {
+        <option [value]="f.id" [selected]="f.id === target()">{{ f.name }}</option>
+      }
+    </select>
+  </label>
+
+  <button
+    type="button"
+    [disabled]="busy()"
+    (click)="picker.click()"
+    (dragover)="$event.preventDefault(); dragging.set(true)"
+    (dragleave)="dragging.set(false)"
+    (drop)="drop($event)"
+    class="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-9 text-center transition-colors disabled:opacity-60"
+    [class]="dragging() ? 'border-cyan bg-cyan/10' : 'border-line bg-void/60 hover:border-blue'"
+  >
+    <svg lucideCloudUpload size="32" class="text-blue"></svg>
+    <span class="text-sm font-medium">Drop files here or click to choose</span>
+    <span class="text-xs text-muted">PDF, DOCX, PPTX or TXT, up to {{ limitMb() }} MB each</span>
+  </button>
+  <input
+    #picker
+    type="file"
+    multiple
+    hidden
+    accept=".pdf,.docx,.pptx,.txt"
+    (change)="choose(picker)"
+  />
+
+  <ul aria-live="polite" class="mt-4 max-h-56 space-y-2 overflow-y-auto">
+    @for (item of items(); track $index) {
+      <li class="flex items-start gap-3 rounded-lg bg-void/60 px-3 py-2 text-sm">
+        @switch (item.state) {
+          @case ('done') {
+            <svg lucideCircleCheck size="16" class="mt-0.5 text-good"></svg>
+          }
+          @case ('refused') {
+            <svg lucideCircleAlert size="16" class="mt-0.5 text-bad"></svg>
+          }
+          @default {
+            <svg lucideLoaderCircle size="16" class="mt-0.5 animate-spin text-cyan"></svg>
+          }
+        }
+        <div class="min-w-0 flex-1">
+          <p class="truncate">{{ item.file.name }}</p>
+          @if (item.reason) {
+            <p class="text-xs text-bad">{{ item.reason }}</p>
+          } @else {
+            <p class="text-xs text-muted">
+              {{ item.state === 'done' ? 'Uploaded, now processing' : (item.file.size | fileSize) }}
+            </p>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+
+  <div class="mt-5 flex justify-end">
+    <button
+      type="button"
+      class="btn"
+      [class.btn-primary]="items().length"
+      [disabled]="busy()"
+      (click)="closed.emit()"
+    >
+      {{ items().length ? 'Done' : 'Cancel' }}
+    </button>
+  </div>
+</app-dialog>

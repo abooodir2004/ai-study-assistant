@@ -1,0 +1,172 @@
+<header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">My Documents</h1>
+    <p class="mt-1 text-sm text-soft">
+      Upload study material, sort it into folders and check the text that was extracted.
+    </p>
+  </div>
+  <div class="flex gap-2">
+    <button type="button" class="btn" [disabled]="loadingSamples()" (click)="loadSamples()">
+      Load samples
+    </button>
+    <button type="button" class="btn btn-primary" (click)="dialog.set('upload')">
+      <svg lucideUpload size="16"></svg> Upload
+    </button>
+  </div>
+</header>
+
+@if (samplesNote(); as note) {
+  <app-notice [tone]="note.tone">{{ note.text }}</app-notice>
+}
+
+<div class="my-4 flex flex-wrap items-center gap-2">
+  <label class="relative w-full sm:w-64">
+    <span class="sr-only">Search documents by name</span>
+    <svg lucideSearch size="16" class="absolute top-3 left-3 text-muted"></svg>
+    <input
+      #box
+      type="search"
+      placeholder="Search by name"
+      maxlength="200"
+      class="field w-full pl-9!"
+      (input)="search.set(box.value)"
+    />
+  </label>
+  <button type="button" class="chip" [attr.aria-pressed]="!folder()" (click)="folder.set('')">
+    All
+  </button>
+  <button
+    type="button"
+    class="chip"
+    [attr.aria-pressed]="folder() === 'none'"
+    (click)="folder.set('none')"
+  >
+    Unfiled
+  </button>
+  @for (f of folders.data(); track f.id) {
+    <button
+      type="button"
+      class="chip"
+      [attr.aria-pressed]="folder() === f.id"
+      [attr.aria-label]="f.name + ', ' + (f.document_count | plural: 'document')"
+      (click)="folder.set(f.id)"
+    >
+      {{ f.name }} <span class="ml-1 text-muted">{{ f.document_count }}</span>
+    </button>
+  }
+  <button type="button" class="btn" (click)="dialog.set('new')">
+    <svg lucideFolderPlus size="16"></svg> New folder
+  </button>
+  @if (selected(); as f) {
+    <button
+      type="button"
+      class="btn-icon"
+      title="Rename folder"
+      [attr.aria-label]="'Rename folder ' + f.name"
+      (click)="dialog.set('rename')"
+    >
+      <svg lucidePencil size="16"></svg>
+    </button>
+    <button
+      type="button"
+      class="btn-icon"
+      title="Delete folder"
+      [attr.aria-label]="'Delete folder ' + f.name"
+      (click)="dialog.set('delete')"
+    >
+      <svg lucideTrash2 size="16"></svg>
+    </button>
+  }
+</div>
+
+@if (documents.data(); as list) {
+  @if (documents.error(); as error) {
+    <app-notice tone="bad" class="mb-3">{{ error }}</app-notice>
+  }
+  <ul class="space-y-2">
+    @for (d of list; track d.id) {
+      <li
+        animate.enter="animate-rise"
+        class="glass flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl p-3"
+      >
+        <app-file-type [type]="d.file_type" />
+        <div class="min-w-48 flex-1">
+          <p class="flex items-center gap-2">
+            <a [routerLink]="['/documents', d.id]" class="truncate font-medium hover:text-blue">{{
+              d.name
+            }}</a>
+            @if (d.is_sample) {
+              <span class="tag">Sample</span>
+            }
+          </p>
+          <p class="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">
+            <app-status-badge [status]="d.status" />
+            @if (d.status === 'ready') {
+              <span>{{ d.page_count | plural: d.unit }}</span>
+            }
+            <span>{{ d.size_bytes | fileSize }}</span>
+            <span>{{ d.created_at | timeAgo }}</span>
+            @if (d.warnings.length) {
+              <span class="text-warn">{{ d.warnings.length | plural: 'warning' }}</span>
+            }
+          </p>
+          @if (d.error_message) {
+            <p class="mt-1 text-xs text-bad">{{ d.error_message }}</p>
+          }
+        </div>
+        <app-document-actions [document]="d" [folders]="folders.data() ?? []" />
+      </li>
+    } @empty {
+      <li class="glass card py-12! text-center">
+        @if (search() || folder()) {
+          <p class="font-medium">No documents match</p>
+          <p class="mt-2 text-sm text-muted">Try another folder or a shorter search.</p>
+        } @else {
+          <p class="font-medium">No documents yet</p>
+          <p class="mt-2 text-sm text-muted">
+            PDF, DOCX, PPTX and TXT files work. Load the samples if you want to try it first.
+          </p>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <app-load-state [source]="documents" />
+}
+
+@switch (dialog()) {
+  @case ('upload') {
+    <app-upload-dialog [folder]="uploadFolder()" (closed)="dialog.set(null)" />
+  }
+  @case ('new') {
+    <app-name-dialog
+      heading="New folder"
+      label="Folder name"
+      submitLabel="Create folder"
+      [maxLength]="80"
+      [action]="createFolder"
+      (closed)="dialog.set(null)"
+    />
+  }
+  @case ('rename') {
+    <app-name-dialog
+      heading="Rename folder"
+      label="Folder name"
+      submitLabel="Rename"
+      [maxLength]="80"
+      [initial]="selected()?.name ?? ''"
+      [action]="renameFolder"
+      (closed)="dialog.set(null)"
+    />
+  }
+  @case ('delete') {
+    <app-confirm-dialog
+      heading="Delete folder?"
+      confirmLabel="Delete folder"
+      [action]="deleteFolder"
+      (closed)="dialog.set(null)"
+    >
+      “{{ selected()?.name }}” will be removed. The documents inside are kept and become unfiled.
+    </app-confirm-dialog>
+  }
+}

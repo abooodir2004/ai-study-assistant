@@ -1,0 +1,69 @@
+@let d = document();
+<div class="flex flex-wrap items-center gap-1">
+  @if (error(); as message) {
+    <span role="alert" class="text-xs text-bad">{{ message }}</span>
+  }
+  <select
+    #select
+    class="field w-36"
+    [attr.aria-label]="'Folder for ' + d.name"
+    (change)="move(select.value)"
+  >
+    <option value="" [selected]="!d.folder_id">No folder</option>
+    @for (f of folders(); track f.id) {
+      <option [value]="f.id" [selected]="f.id === d.folder_id">{{ f.name }}</option>
+    }
+  </select>
+  <button
+    type="button"
+    class="btn-icon"
+    title="Rename"
+    [attr.aria-label]="'Rename ' + d.name"
+    (click)="dialog.set('rename')"
+  >
+    <svg lucidePencil size="16"></svg>
+  </button>
+  <button
+    type="button"
+    class="btn-icon"
+    title="Process again"
+    [attr.aria-label]="'Process ' + d.name + ' again'"
+    [disabled]="active()"
+    (click)="reprocess()"
+  >
+    <svg lucideRotateCw size="16"></svg>
+  </button>
+  <button
+    type="button"
+    class="btn-icon hover:text-bad!"
+    title="Delete"
+    [attr.aria-label]="'Delete ' + d.name"
+    [disabled]="d.status === 'processing'"
+    (click)="dialog.set('delete')"
+  >
+    <svg lucideTrash2 size="16"></svg>
+  </button>
+</div>
+
+@switch (dialog()) {
+  @case ('rename') {
+    <app-name-dialog
+      heading="Rename document"
+      submitLabel="Rename"
+      [initial]="d.name"
+      [action]="rename"
+      (closed)="dialog.set(null)"
+    />
+  }
+  @case ('delete') {
+    <app-confirm-dialog
+      heading="Delete document?"
+      confirmLabel="Delete"
+      [action]="remove"
+      (closed)="dialog.set(null)"
+    >
+      “{{ d.name }}” and its extracted text will be removed from this app. The original on your
+      computer is not touched.
+    </app-confirm-dialog>
+  }
+}

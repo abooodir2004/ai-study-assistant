@@ -1,0 +1,63 @@
+<ol class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-7 lg:gap-0">
+  @for (stage of stages(); track stage.key; let first = $first) {
+    <li class="relative">
+      @if (!first) {
+        <span
+          aria-hidden="true"
+          class="absolute top-6 right-1/2 hidden h-px w-full overflow-hidden lg:block"
+          [class]="stage.status === 'done' ? 'bg-blue/60' : 'bg-line'"
+        >
+          @if (stage.status === 'running') {
+            <span
+              class="animate-flow block h-full w-1/3 bg-cyan shadow-[0_0_8px_var(--color-cyan)]"
+            ></span>
+          }
+        </span>
+      }
+      <button
+        type="button"
+        [attr.aria-pressed]="selected() === stage.key"
+        (click)="selected.set(stage.key)"
+        class="group relative z-10 flex w-full items-center gap-3 rounded-xl p-2 text-left lg:flex-col lg:gap-2 lg:text-center"
+      >
+        <span
+          class="grid size-8 shrink-0 place-items-center rounded-full border bg-panel"
+          [class]="stage.circle"
+        >
+          <svg [lucideIcon]="stage.icon" size="16"></svg>
+        </span>
+        <span class="min-w-0">
+          <span
+            class="block text-xs font-medium underline-offset-4 group-hover:text-ink group-aria-pressed:text-ink group-aria-pressed:underline"
+            [class]="stage.status === 'planned' ? 'text-muted' : 'text-soft'"
+            >{{ stage.label }}</span
+          >
+          <span class="block font-mono text-[11px] text-muted">
+            @if (stage.status === 'planned') {
+              Phase 2
+            } @else if (stage.step?.duration_ms != null) {
+              {{ stage.step!.duration_ms! | duration }}
+            } @else {
+              {{ stage.status }}
+            }
+          </span>
+        </span>
+      </button>
+    </li>
+  }
+</ol>
+
+<div
+  class="mt-3 grid gap-x-8 gap-y-2 rounded-xl bg-void/50 p-4 text-sm text-soft md:grid-cols-2"
+  aria-live="polite"
+>
+  <p><span class="text-ink">What happens: </span>{{ current().what }}</p>
+  <p><span class="text-ink">Why it matters: </span>{{ current().why }}</p>
+  <p class="font-mono text-xs text-muted md:col-span-2">
+    @if (current().step; as step) {
+      Measured: {{ step.detail ?? step.status }}
+    } @else {
+      Not built yet. This stage arrives in Phase 2.
+    }
+  </p>
+</div>
