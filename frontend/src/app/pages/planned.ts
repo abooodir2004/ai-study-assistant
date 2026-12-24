@@ -10,7 +10,7 @@ import type { NavItem } from '../core/nav';
   template: `
     <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ item().label }}</h1>
+        <h1 class="page-title">{{ item().label }}</h1>
         <p class="mt-1 text-sm text-soft">{{ plan().summary }}</p>
       </div>
       <span class="tag">Arrives in Phase {{ item().phase }}</span>
@@ -18,9 +18,9 @@ import type { NavItem } from '../core/nav';
     <div class="grid gap-5 lg:grid-cols-2">
       <section class="glass card">
         <h2 class="mb-4 flex items-center gap-3 font-semibold">
-          <svg [lucideIcon]="item().icon" size="20" class="text-violet"></svg> What it will do
+          <svg [lucideIcon]="item().icon" size="20" class="text-accent"></svg> What it will do
         </h2>
-        <ul class="list-disc space-y-2 pl-5 text-sm text-soft marker:text-blue">
+        <ul class="list-disc space-y-2 pl-5 text-sm text-soft marker:text-primary">
           @for (feature of plan().features; track feature) {
             <li>{{ feature }}</li>
           }

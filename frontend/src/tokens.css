@@ -1,0 +1,118 @@
+/*
+ * Design tokens in three layers. Each layer only refers to the one above it:
+ *
+ *   1. Primitive   what the value is      --blue-400: #3b9dff
+ *   2. Semantic    what it is for         --color-primary: var(--blue-400)
+ *   3. Component   where it is used       --button-primary-bg: var(--color-primary)
+ *
+ * This is the only file that may contain raw colors. The guide is docs/DESIGN_SYSTEM.md.
+ */
+
+/* === 1. PRIMITIVES: never used directly outside this file === */
+:root {
+  --navy-1000: #03050c;
+  --navy-975: #03101f;
+  --navy-950: #060912;
+  --navy-925: #0b1122;
+  --navy-900: #0c1326;
+  --navy-850: #131c35;
+  --navy-800: #182342;
+  --navy-700: #22304f;
+  --slate-400: #8a99ba;
+  --slate-350: #7896dc;
+  --slate-200: #b6c2dd;
+  --slate-50: #e9eefb;
+
+  --blue-300: #66b3ff;
+  --blue-400: #3b9dff;
+  --blue-500: #1478ff;
+  --cyan-300: #2fdfe8;
+  --violet-300: #a58bff;
+  --violet-500: #6e50ff;
+  --green-300: #45d99a;
+  --amber-300: #ffc05c;
+  --red-300: #ff7f8e;
+}
+
+/* === 2. SEMANTIC: Tailwind turns these into utilities such as bg-panel and text-primary === */
+@theme static {
+  /* Remove Tailwind's own palette, so a class like text-red-500 does nothing here. */
+  --color-*: initial;
+
+  /* Surfaces, from the back of the screen to the front */
+  --color-void: var(--navy-950);
+  --color-panel: var(--navy-900);
+  --color-raised: var(--navy-850);
+  --color-line: var(--navy-700);
+  --color-scrim: color-mix(in srgb, var(--navy-1000) 75%, transparent);
+
+  /* Text, from strongest to quietest */
+  --color-ink: var(--slate-50);
+  --color-soft: var(--slate-200);
+  --color-muted: var(--slate-400);
+
+  /* Meaning */
+  --color-primary: var(--blue-400); /* main action, link, selection, finished stage */
+  --color-primary-hover: var(--blue-300);
+  --color-on-primary: var(--navy-975); /* text on top of primary */
+  --color-highlight: var(--cyan-300); /* running now, keyboard focus */
+  --color-accent: var(--violet-300); /* labels, and features of later phases */
+  --color-good: var(--green-300);
+  --color-warn: var(--amber-300);
+  --color-bad: var(--red-300);
+
+  /* Type. Sizes between these are Tailwind's own: text-xs, text-sm, text-lg ... */
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --text-micro: 0.625rem; /* file type badge */
+  --text-caption: 0.6875rem; /* tags and measurements */
+  --text-reading: 0.9375rem; /* long extracted text */
+
+  /* Light. Blue glow means finished, cyan glow means running. */
+  --shadow-selected: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 35%, transparent);
+  --shadow-glow-primary: 0 0 14px color-mix(in srgb, var(--color-primary) 45%, transparent);
+  --shadow-glow-highlight: 0 0 8px var(--color-highlight);
+}
+
+/* === 3. COMPONENTS: used by the utilities in styles.css === */
+:root {
+  --control-height: 2.5rem; /* buttons, fields and chips line up */
+  --control-radius: 0.75rem;
+  --control-text: 0.875rem;
+  --control-transition: 0.15s;
+
+  --button-bg: color-mix(in srgb, var(--color-raised) 60%, transparent);
+  --button-bg-hover: var(--color-raised);
+  --button-border: var(--color-line);
+  --button-border-hover: color-mix(in srgb, var(--color-primary) 60%, transparent);
+  --button-primary-bg: var(--color-primary);
+  --button-primary-bg-hover: var(--color-primary-hover);
+  --button-primary-text: var(--color-on-primary);
+  --button-primary-glow: 0 0 24px color-mix(in srgb, var(--color-primary) 35%, transparent);
+  --button-danger-bg: color-mix(in srgb, var(--color-bad) 10%, transparent);
+  --button-danger-bg-hover: color-mix(in srgb, var(--color-bad) 20%, transparent);
+  --button-danger-border: color-mix(in srgb, var(--color-bad) 40%, transparent);
+  --button-danger-text: var(--color-bad);
+
+  --field-bg: var(--color-void);
+  --field-border: var(--color-line);
+  --field-radius: 0.6rem;
+
+  --chip-border-active: color-mix(in srgb, var(--color-primary) 50%, transparent);
+  --chip-bg-pressed: color-mix(in srgb, var(--color-primary) 15%, transparent);
+
+  --card-radius: 1rem;
+  --card-padding: 1.25rem;
+
+  --glass-from: color-mix(in srgb, var(--navy-800) 72%, transparent);
+  --glass-to: color-mix(in srgb, var(--navy-925) 72%, transparent);
+  --glass-border: color-mix(in srgb, var(--slate-350) 16%, transparent);
+  --glass-blur: 14px;
+
+  --tag-text: var(--color-accent);
+  --tag-bg: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --tag-border: color-mix(in srgb, var(--color-accent) 35%, transparent);
+
+  --backdrop-glow-right: color-mix(in srgb, var(--violet-500) 16%, transparent);
+  --backdrop-glow-left: color-mix(in srgb, var(--blue-500) 13%, transparent);
+}

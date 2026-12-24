@@ -22,9 +22,13 @@
     (dragleave)="dragging.set(false)"
     (drop)="drop($event)"
     class="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-9 text-center transition-colors disabled:opacity-60"
-    [class]="dragging() ? 'border-cyan bg-cyan/10' : 'border-line bg-void/60 hover:border-blue'"
+    [class]="
+      dragging()
+        ? 'border-highlight bg-highlight/10'
+        : 'border-line bg-void/60 hover:border-primary'
+    "
   >
-    <svg lucideCloudUpload size="32" class="text-blue"></svg>
+    <svg lucideCloudUpload size="32" class="text-primary"></svg>
     <span class="text-sm font-medium">Drop files here or click to choose</span>
     <span class="text-xs text-muted">PDF, DOCX, PPTX or TXT, up to {{ limitMb() }} MB each</span>
   </button>
@@ -48,7 +52,7 @@
             <svg lucideCircleAlert size="16" class="mt-0.5 text-bad"></svg>
           }
           @default {
-            <svg lucideLoaderCircle size="16" class="mt-0.5 animate-spin text-cyan"></svg>
+            <svg lucideLoaderCircle size="16" class="mt-0.5 animate-spin text-highlight"></svg>
           }
         }
         <div class="min-w-0 flex-1">

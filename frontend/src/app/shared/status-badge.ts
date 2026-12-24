@@ -10,7 +10,7 @@ import type { DocumentStatus } from '../core/models';
 
 const LOOK = {
   queued: { label: 'Queued', icon: LucideClock3, style: 'text-soft' },
-  processing: { label: 'Processing', icon: LucideLoaderCircle, style: 'text-cyan' },
+  processing: { label: 'Processing', icon: LucideLoaderCircle, style: 'text-highlight' },
   ready: { label: 'Text ready', icon: LucideCircleCheck, style: 'text-good' },
   failed: { label: 'Failed', icon: LucideCircleAlert, style: 'text-bad' },
 };

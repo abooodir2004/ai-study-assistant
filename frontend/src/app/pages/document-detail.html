@@ -7,7 +7,7 @@
 
 @if (document.data(); as d) {
   <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-    <h1 class="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">
+    <h1 class="min-w-0 page-title wrap-anywhere">
       {{ d.name }}
     </h1>
     <app-document-actions [document]="d" [folders]="folders.data() ?? []" (deleted)="leave()" />

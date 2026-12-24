@@ -5,12 +5,10 @@
         <span
           aria-hidden="true"
           class="absolute top-6 right-1/2 hidden h-px w-full overflow-hidden lg:block"
-          [class]="stage.status === 'done' ? 'bg-blue/60' : 'bg-line'"
+          [class]="stage.status === 'done' ? 'bg-primary/60' : 'bg-line'"
         >
           @if (stage.status === 'running') {
-            <span
-              class="animate-flow block h-full w-1/3 bg-cyan shadow-[0_0_8px_var(--color-cyan)]"
-            ></span>
+            <span class="animate-flow block h-full w-1/3 bg-highlight shadow-glow-highlight"></span>
           }
         </span>
       }
@@ -32,7 +30,7 @@
             [class]="stage.status === 'planned' ? 'text-muted' : 'text-soft'"
             >{{ stage.label }}</span
           >
-          <span class="block font-mono text-[11px] text-muted">
+          <span class="block font-mono text-caption text-muted">
             @if (stage.status === 'planned') {
               Phase 2
             } @else if (stage.step?.duration_ms != null) {

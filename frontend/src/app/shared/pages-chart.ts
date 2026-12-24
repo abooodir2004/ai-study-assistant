@@ -61,7 +61,7 @@ export class PagesChart {
       data: {
         labels: [],
         datasets: [
-          { data: [], backgroundColor: color('blue'), borderRadius: 4, maxBarThickness: 22 },
+          { data: [], backgroundColor: color('primary'), borderRadius: 4, maxBarThickness: 22 },
         ],
       },
       options: {

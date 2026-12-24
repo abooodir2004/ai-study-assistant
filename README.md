@@ -73,6 +73,7 @@ cd backend
 .venv\Scripts\python -m ruff check .  # code style
 cd ..\frontend
 npm test -- --watch=false             # interface tests
+npm run check:tokens                  # colors come from the design system
 npm run build                         # type check and production build
 ```
 
@@ -106,7 +107,7 @@ frontend/src/app/
 docs/                  architecture and API
 ```
 
-More detail: [architecture](docs/ARCHITECTURE.md) and [API](docs/API.md).
+More detail: [architecture](docs/ARCHITECTURE.md), [API](docs/API.md) and [design system](docs/DESIGN_SYSTEM.md).
 
 ## Known limits in Phase 1
 

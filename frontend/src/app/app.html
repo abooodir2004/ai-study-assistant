@@ -1,7 +1,7 @@
 <a
   href="#main"
   (click)="skipToContent($event, main)"
-  class="sr-only z-50 rounded-lg bg-blue px-4 py-2 text-void focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  class="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-on-primary focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
 >
   Skip to content
 </a>
@@ -66,7 +66,7 @@
       @for (item of nav; track item.path) {
         <a
           [routerLink]="item.path"
-          routerLinkActive="bg-blue/15 text-ink! shadow-[inset_0_0_0_1px_rgb(59_157_255/0.35)]"
+          routerLinkActive="bg-primary/15 text-ink! shadow-selected"
           ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: item.path === '/' }"
           class="flex h-10 items-center gap-3 rounded-xl px-3 text-sm text-soft transition-colors hover:bg-raised/70 hover:text-ink"

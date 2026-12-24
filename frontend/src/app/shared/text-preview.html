@@ -8,7 +8,7 @@
           type="button"
           [attr.aria-pressed]="view() === option.key"
           (click)="view.set(option.key)"
-          class="h-8 rounded-lg px-3 text-sm text-soft transition-colors hover:text-ink aria-pressed:bg-blue/20 aria-pressed:text-ink"
+          class="h-8 rounded-lg px-3 text-sm text-soft transition-colors hover:text-ink aria-pressed:bg-primary/20 aria-pressed:text-ink"
         >
           {{ option.label }}
         </button>
@@ -71,7 +71,7 @@
             </figcaption>
             <pre
               tabindex="0"
-              class="max-h-136 overflow-auto rounded-xl border border-line/60 bg-void/70 p-4 font-sans text-[15px] leading-relaxed wrap-anywhere whitespace-pre-wrap text-soft"
+              class="max-h-136 overflow-auto rounded-xl border border-line/60 bg-void/70 p-4 font-sans text-reading leading-relaxed wrap-anywhere whitespace-pre-wrap text-soft"
               >{{ panel.text || 'This page has no text.' }}</pre>
           </figure>
         }

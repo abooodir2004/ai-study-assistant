@@ -1,6 +1,6 @@
 <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <div>
-    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard</h1>
+    <h1 class="page-title">Dashboard</h1>
     <p class="mt-1 text-sm text-soft">Your study material, and how the engine is processing it.</p>
   </div>
   <button type="button" class="btn btn-primary" (click)="uploading.set(true)">
@@ -22,7 +22,7 @@
       @for (stat of stats(); track stat.label) {
         <section class="glass card p-4!">
           <p class="flex items-center gap-2 text-xs text-soft">
-            <svg [lucideIcon]="stat.icon" size="16" class="shrink-0 text-cyan"></svg>
+            <svg [lucideIcon]="stat.icon" size="16" class="shrink-0 text-highlight"></svg>
             {{ stat.label }}
           </p>
           @if (stat.value === null) {
@@ -75,18 +75,18 @@
       <button
         type="button"
         (click)="uploading.set(true)"
-        class="glass flex flex-col items-start gap-2 rounded-2xl p-4 text-left text-sm transition-colors hover:border-blue/50"
+        class="glass flex flex-col items-start gap-2 rounded-2xl p-4 text-left text-sm transition-colors hover:border-primary/50"
       >
-        <svg lucideUpload size="20" class="text-blue"></svg>
+        <svg lucideUpload size="20" class="text-primary"></svg>
         <span class="font-medium">Upload document</span>
         <span class="text-xs text-good">Available now</span>
       </button>
       @for (action of actions; track action.path) {
         <a
           [routerLink]="action.path"
-          class="glass flex flex-col items-start gap-2 rounded-2xl p-4 text-sm transition-colors hover:border-blue/50"
+          class="glass flex flex-col items-start gap-2 rounded-2xl p-4 text-sm transition-colors hover:border-primary/50"
         >
-          <svg [lucideIcon]="action.icon" size="20" class="text-violet"></svg>
+          <svg [lucideIcon]="action.icon" size="20" class="text-accent"></svg>
           <span class="text-soft">{{ action.label }}</span>
           <span class="text-xs text-muted">Phase {{ action.phase }}</span>
         </a>
@@ -111,7 +111,7 @@
                 <span class="text-soft tabular-nums">{{ type.documents }}</span>
               </p>
               <div aria-hidden="true" class="h-2 rounded-r bg-raised">
-                <div class="h-full rounded-r bg-blue" [style.width.%]="type.percent"></div>
+                <div class="h-full rounded-r bg-primary" [style.width.%]="type.percent"></div>
               </div>
             </li>
           } @empty {

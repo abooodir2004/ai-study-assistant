@@ -1,6 +1,6 @@
 <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <div>
-    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">My Documents</h1>
+    <h1 class="page-title">My Documents</h1>
     <p class="mt-1 text-sm text-soft">
       Upload study material, sort it into folders and check the text that was extracted.
     </p>
@@ -92,9 +92,11 @@
         <app-file-type [type]="d.file_type" />
         <div class="min-w-48 flex-1">
           <p class="flex items-center gap-2">
-            <a [routerLink]="['/documents', d.id]" class="truncate font-medium hover:text-blue">{{
-              d.name
-            }}</a>
+            <a
+              [routerLink]="['/documents', d.id]"
+              class="truncate font-medium hover:text-primary"
+              >{{ d.name }}</a
+            >
             @if (d.is_sample) {
               <span class="tag">Sample</span>
             }

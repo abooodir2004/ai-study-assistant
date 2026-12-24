@@ -9,7 +9,7 @@ import { Notice } from '../shared/notice';
   imports: [LoadState, Notice],
   template: `
     <header class="mb-6">
-      <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Settings</h1>
+      <h1 class="page-title">Settings</h1>
       <p class="mt-1 text-sm text-soft">How this installation is configured right now.</p>
     </header>
     @if (system.data(); as s) {

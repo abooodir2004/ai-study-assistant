@@ -68,8 +68,8 @@ const STAGES: { key: string; label: string; icon: LucideIcon; what: string; why:
 ];
 
 const CIRCLE = {
-  done: 'border-blue text-blue shadow-[0_0_14px_rgb(59_157_255/0.45)]',
-  running: 'animate-pulse border-cyan text-cyan',
+  done: 'border-primary text-primary shadow-glow-primary',
+  running: 'animate-pulse border-highlight text-highlight',
   failed: 'border-bad text-bad',
   pending: 'border-line text-soft',
   planned: 'border-dashed border-line text-muted',
