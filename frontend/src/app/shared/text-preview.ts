@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { PluralPipe } from '../core/format';
 import { live } from '../core/live';
@@ -19,7 +19,10 @@ type View = 'clean' | 'raw' | 'both';
 export class TextPreview {
   readonly document = input.required<StudyDocument>();
 
-  protected readonly number = signal(1);
+  /** The page to open first, for example from a citation. */
+  readonly start = input(1);
+
+  protected readonly number = linkedSignal(() => this.clamp(this.start()));
   protected readonly view = signal<View>('clean');
   protected readonly views: { key: View; label: string }[] = [
     { key: 'clean', label: 'Cleaned' },
@@ -34,11 +37,15 @@ export class TextPreview {
     const page = this.page();
     if (!page) return [];
     const raw = { label: 'Raw, as the parser returned it', text: page.raw_text };
-    const clean = { label: 'Cleaned, as Phase 2 will use it', text: page.clean_text };
+    const clean = { label: 'Cleaned, as search uses it', text: page.clean_text };
     return { raw: [raw], clean: [clean], both: [raw, clean] }[this.view()];
   });
 
   protected goTo(wanted: number) {
-    this.number.set(Math.min(Math.max(Math.trunc(wanted) || 1, 1), this.document().page_count));
+    this.number.set(this.clamp(wanted));
+  }
+
+  private clamp(wanted: number) {
+    return Math.min(Math.max(Math.trunc(wanted) || 1, 1), this.document().page_count);
   }
 }

@@ -31,7 +31,7 @@ def now() -> datetime:
 class DocumentStatus(StrEnum):
     QUEUED = "queued"
     PROCESSING = "processing"
-    READY = "ready"  # Phase 1: text extracted and cleaned. Not yet searchable.
+    READY = "ready"  # text extracted, embedded and searchable
     FAILED = "failed"
 
 
@@ -83,10 +83,13 @@ class Document(Base):
     steps: Mapped[list["ProcessingStep"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True, order_by="ProcessingStep.position"
     )
+    index: Mapped["DocumentIndex | None"] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, lazy="selectin"
+    )
 
 
 class Page(Base):
-    """One page, slide or section. Citations in Phase 2 point at `number`."""
+    """One page, slide or section. Citations point at `number`."""
 
     __tablename__ = "pages"
     __table_args__ = (UniqueConstraint("document_id", "number"),)
@@ -96,7 +99,7 @@ class Page(Base):
     number: Mapped[int]
     title: Mapped[str | None] = mapped_column(String(200))
     raw_text: Mapped[str] = mapped_column(Text)  # exactly what the parser returned
-    clean_text: Mapped[str] = mapped_column(Text)  # what Phase 2 will chunk
+    clean_text: Mapped[str] = mapped_column(Text)  # what gets split into chunks
     used_ocr: Mapped[bool] = mapped_column(default=False)
 
 
@@ -113,6 +116,138 @@ class ProcessingStep(Base):
     status: Mapped[str] = mapped_column(String(20), default=StepStatus.PENDING)
     duration_ms: Mapped[float | None]
     detail: Mapped[str | None] = mapped_column(Text)
+
+
+class DocumentIndex(Base):
+    """How a document was indexed. No row means that it is not searchable."""
+
+    __tablename__ = "document_indexes"
+
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    chunk_count: Mapped[int]
+    strategy: Mapped[str] = mapped_column(String(20))
+    chunk_size: Mapped[int]
+    chunk_overlap: Mapped[int]
+    embedding_model: Mapped[str] = mapped_column(String(100))
+    dimensions: Mapped[int]
+    indexed_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class Chunk(Base):
+    """A passage of one page. Its vector is stored in ChromaDB under the same id."""
+
+    __tablename__ = "chunks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int]  # order inside the document, from 0
+    page_number: Mapped[int]
+    text: Mapped[str] = mapped_column(Text)
+    token_count: Mapped[int]
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    title: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, index=True)
+
+    messages: Mapped[list["Message"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="Message.id"
+    )
+
+
+class AnswerStatus(StrEnum):
+    ANSWERED = "answered"
+    NOT_FOUND = "not_found"  # the documents do not contain the answer
+    UNCITED = "uncited"  # the model answered without pointing at a passage
+    STOPPED = "stopped"  # the user closed the connection
+    FAILED = "failed"  # the provider returned an error
+
+
+class Message(Base):
+    __tablename__ = "messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[str] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(10))  # user | assistant
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, index=True)
+
+    # Only answers use the fields below.
+    status: Mapped[str | None] = mapped_column(String(20))
+    provider: Mapped[str | None] = mapped_column(String(20))
+    model: Mapped[str | None] = mapped_column(String(100))
+    steps: Mapped[list] = mapped_column(JSON, default=list)  # measured RAG stages
+
+    sources: Mapped[list["Source"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="Source.number"
+    )
+    calls: Mapped[list["LlmCall"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="LlmCall.id"
+    )
+
+
+class Source(Base):
+    """A passage that was retrieved for an answer.
+
+    It keeps its own copy of the text, because re-indexing replaces the chunks and an old
+    answer must still show what it was based on. Deleting the document erases the copy.
+    """
+
+    __tablename__ = "sources"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), index=True
+    )
+    number: Mapped[int]  # [S1], [S2] ... in the answer
+    document_id: Mapped[str | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL"), index=True
+    )
+    document_name: Mapped[str] = mapped_column(String(200))
+    unit: Mapped[str] = mapped_column(String(10))
+    page_number: Mapped[int]
+    text: Mapped[str] = mapped_column(Text)
+    score: Mapped[float]
+    used: Mapped[bool]  # sent to the model; False = below the minimum score
+    cited: Mapped[bool] = mapped_column(default=False)
+
+
+class LlmCall(Base):
+    """Tokens, time and cost of one request to a language model."""
+
+    __tablename__ = "llm_calls"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), index=True
+    )
+    purpose: Mapped[str] = mapped_column(String(20))  # rewrite | answer
+    provider: Mapped[str] = mapped_column(String(20))
+    model: Mapped[str] = mapped_column(String(100))
+    input_tokens: Mapped[int]
+    output_tokens: Mapped[int]
+    cost_usd: Mapped[float | None]  # None = we do not know this model's price
+    first_token_ms: Mapped[float | None]
+    latency_ms: Mapped[float]
+
+
+class Setting(Base):
+    """Choices made on the Settings page. API keys are never stored here."""
+
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON)
 
 
 class Activity(Base):

@@ -34,7 +34,7 @@ const STAGES: { key: string; label: string; icon: LucideIcon; what: string; why:
     key: 'chunk',
     label: 'Split into chunks',
     icon: LucideScissors,
-    what: 'The text is cut into short, slightly overlapping passages.',
+    what: 'The text is cut into short, slightly overlapping passages. A chunk never crosses a page border.',
     why: 'Searching small passages finds the exact paragraph instead of a whole book.',
   },
   {
@@ -62,7 +62,7 @@ const STAGES: { key: string; label: string; icon: LucideIcon; what: string; why:
     key: 'search',
     label: 'Searchable',
     icon: LucideSearch,
-    what: 'Questions can now be matched against this document.',
+    what: 'A test search checks that the document can be found.',
     why: 'This is the retrieval half of Retrieval-Augmented Generation.',
   },
 ];
@@ -72,13 +72,13 @@ const CIRCLE = {
   running: 'animate-pulse border-highlight text-highlight',
   failed: 'border-bad text-bad',
   pending: 'border-line text-soft',
-  planned: 'border-dashed border-line text-muted',
+  'not run': 'border-dashed border-line text-muted',
 };
 
 /**
  * The processing pipeline, stage by stage.
- * Statuses, durations and details are measurements from the backend. Stages that do not
- * exist yet are drawn dashed and never shown as done.
+ * Statuses, durations and details are measurements from the backend. A stage without a
+ * measurement is drawn dashed and never shown as done.
  */
 @Component({
   selector: 'app-pipeline',
@@ -92,7 +92,7 @@ export class Pipeline {
   protected readonly stages = computed(() =>
     STAGES.map((stage) => {
       const step = this.steps().find((s) => s.stage === stage.key);
-      const status = step?.status ?? 'planned';
+      const status = step?.status ?? 'not run';
       const icon = status === 'done' ? LucideCheck : status === 'failed' ? LucideX : stage.icon;
       return { ...stage, step, status, icon, circle: CIRCLE[status] };
     }),

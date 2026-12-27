@@ -33,6 +33,7 @@ import { UploadDialog } from '../shared/upload-dialog';
     FileType,
     LoadState,
     LucideDynamicIcon,
+    LucideMessagesSquare,
     LucideUpload,
     Notice,
     PagesChart,
@@ -70,7 +71,7 @@ export class Dashboard {
         label: 'Questions asked',
         icon: LucideMessageCircleQuestionMark,
         value: d.questions_asked,
-        phase: 2,
+        note: 'in AI Chat',
       },
       { label: 'Quizzes generated', icon: LucideListChecks, value: d.quizzes_generated, phase: 3 },
       {
@@ -89,7 +90,6 @@ export class Dashboard {
   });
 
   protected readonly actions = [
-    { label: 'Ask AI', icon: LucideMessagesSquare, path: '/chat', phase: 2 },
     { label: 'Generate quiz', icon: LucideListChecks, path: '/quiz', phase: 3 },
     { label: 'Summarize document', icon: LucideScrollText, path: '/summarizer', phase: 3 },
     { label: 'Explain mathematics', icon: LucideSigma, path: '/mathematics', phase: 3 },

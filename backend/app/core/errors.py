@@ -29,3 +29,15 @@ class InvalidFileError(AppError):
 
 class ExtractionError(AppError):
     """The file was accepted, but no text could be extracted from it."""
+
+
+class SearchUnavailableError(AppError):
+    """The embedding model or the vector database cannot be used right now."""
+
+    status_code = 503
+
+
+class LlmError(AppError):
+    """The language model provider refused the request or could not be reached."""
+
+    status_code = 502

@@ -27,13 +27,11 @@
         <span class="min-w-0">
           <span
             class="block text-xs font-medium underline-offset-4 group-hover:text-ink group-aria-pressed:text-ink group-aria-pressed:underline"
-            [class]="stage.status === 'planned' ? 'text-muted' : 'text-soft'"
+            [class]="stage.step ? 'text-soft' : 'text-muted'"
             >{{ stage.label }}</span
           >
           <span class="block font-mono text-caption text-muted">
-            @if (stage.status === 'planned') {
-              Phase 2
-            } @else if (stage.step?.duration_ms != null) {
+            @if (stage.step?.duration_ms != null) {
               {{ stage.step!.duration_ms! | duration }}
             } @else {
               {{ stage.status }}
@@ -55,7 +53,7 @@
     @if (current().step; as step) {
       Measured: {{ step.detail ?? step.status }}
     } @else {
-      Not built yet. This stage arrives in Phase 2.
+      This stage has not run for this document.
     }
   </p>
 </div>

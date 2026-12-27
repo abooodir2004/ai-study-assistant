@@ -22,6 +22,9 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@lucide/angular": "^1.96.0",
     "chart.js": "^4.6.3",
+    "dompurify": "^3.5.2",
+    "katex": "^0.19.4",
+    "marked": "^18.4.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

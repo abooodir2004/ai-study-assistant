@@ -22,6 +22,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/document-detail').then((m) => m.DocumentDetail),
   },
   {
+    path: 'chat',
+    title: title('AI Chat'),
+    loadComponent: () => import('./pages/chat').then((m) => m.Chat),
+  },
+  {
     path: 'settings',
     title: title('Settings'),
     loadComponent: () => import('./pages/settings').then((m) => m.Settings),

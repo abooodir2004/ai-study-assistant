@@ -10,6 +10,11 @@
     <h1 class="min-w-0 page-title wrap-anywhere">
       {{ d.name }}
     </h1>
+    @if (d.index) {
+      <a routerLink="/chat" [queryParams]="{ doc: d.id }" class="btn btn-primary">
+        <svg lucideMessagesSquare size="16"></svg> Ask about it
+      </a>
+    }
     <app-document-actions [document]="d" [folders]="folders.data() ?? []" (deleted)="leave()" />
   </header>
 
@@ -48,7 +53,10 @@
     </section>
 
     @if (d.status === 'ready') {
-      <app-text-preview [document]="d" />
+      <app-text-preview [document]="d" [start]="page()" />
+      @if (d.index; as index) {
+        <app-chunk-list [document]="d" [index]="index" />
+      }
     }
   </div>
 } @else {

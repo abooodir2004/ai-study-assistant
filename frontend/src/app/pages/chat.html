@@ -1,0 +1,224 @@
+<header class="mb-5 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">AI Chat</h1>
+    <p class="mt-1 text-sm text-soft">Ask about your documents. Every answer shows its sources.</p>
+  </div>
+  <a routerLink="/chat" class="btn"><svg lucidePlus size="16"></svg> New conversation</a>
+</header>
+
+@if (llm.data()?.demo) {
+  <app-notice tone="warn" class="mb-5">
+    <strong>Demo mode.</strong> The search is real, but no AI model is connected, so answers are
+    sentences copied from your documents.
+    @if (llm.data()?.problem; as problem) {
+      {{ problem }}
+    }
+    <a routerLink="/settings" class="link">Connect a model</a>
+  </app-notice>
+}
+
+<div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
+  <nav aria-label="Conversations" class="glass card p-3! lg:sticky lg:top-8">
+    <h2 class="px-2 pt-1 pb-2 text-sm font-semibold">Conversations</h2>
+    <ul class="max-h-40 space-y-0.5 overflow-y-auto lg:max-h-[60dvh]">
+      @for (item of conversations.data(); track item.id) {
+        <li>
+          <a
+            routerLink="/chat"
+            [queryParams]="{ c: item.id }"
+            [attr.aria-current]="item.id === c() ? 'page' : null"
+            dir="auto"
+            class="block truncate rounded-lg px-2 py-2 text-sm text-soft hover:bg-raised/70 hover:text-ink aria-[current]:bg-primary/15 aria-[current]:text-ink"
+            >{{ item.title }}</a
+          >
+        </li>
+      } @empty {
+        <li class="px-2 pb-2 text-xs text-muted">Your questions will be listed here.</li>
+      }
+    </ul>
+  </nav>
+
+  <div class="min-w-0">
+    @if (title(); as heading) {
+      <div class="mb-3 flex items-center gap-1">
+        <h2 class="min-w-0 flex-1 truncate font-semibold" dir="auto">{{ heading }}</h2>
+        <button
+          type="button"
+          class="btn-icon"
+          aria-label="Rename conversation"
+          (click)="dialog.set('rename')"
+        >
+          <svg lucidePencil size="16"></svg>
+        </button>
+        <button
+          type="button"
+          class="btn-icon hover:text-bad!"
+          aria-label="Delete conversation"
+          [disabled]="busy()"
+          (click)="dialog.set('delete')"
+        >
+          <svg lucideTrash2 size="16"></svg>
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <app-load-state [source]="conversation" />
+    } @else if (!messages().length && !current()) {
+      <section class="glass card py-10! text-center">
+        @if (documents()?.length === 0) {
+          <h2 class="font-semibold">There is nothing to search yet</h2>
+          <p class="mx-auto mt-2 mb-4 max-w-md text-sm text-soft">
+            Upload a document or load the samples first. It is ready for questions when its pipeline
+            has finished.
+          </p>
+          <a routerLink="/documents" class="btn btn-primary">Go to My Documents</a>
+        } @else {
+          <h2 class="font-semibold">What do you want to understand?</h2>
+          <p class="mx-auto mt-2 mb-5 max-w-md text-sm text-soft">
+            If your documents do not contain the answer, the app says so instead of guessing.
+          </p>
+          <ul class="mx-auto max-w-xl space-y-2">
+            @for (example of examples; track example) {
+              <li>
+                <button
+                  type="button"
+                  class="w-full rounded-xl border border-line bg-void/50 px-4 py-3 text-start text-sm text-soft hover:border-primary/60 hover:text-ink"
+                  (click)="send(example)"
+                >
+                  {{ example }}
+                </button>
+              </li>
+            }
+          </ul>
+          <p class="mt-3 text-xs text-muted">These examples fit the sample documents.</p>
+        }
+      </section>
+    } @else {
+      <ol class="space-y-5">
+        @for (message of messages(); track message.id) {
+          <li>
+            @if (message.role === 'user') {
+              <p
+                dir="auto"
+                class="ms-auto w-fit max-w-[85%] rounded-2xl bg-primary/20 px-4 py-3 text-reading wrap-anywhere whitespace-pre-wrap"
+              >
+                {{ message.content }}
+              </p>
+            } @else {
+              <app-answer [message]="message" />
+            }
+          </li>
+        }
+        @if (current(); as now) {
+          <li>
+            <p
+              dir="auto"
+              class="ms-auto w-fit max-w-[85%] rounded-2xl bg-primary/20 px-4 py-3 text-reading wrap-anywhere whitespace-pre-wrap"
+            >
+              {{ now.question }}
+            </p>
+          </li>
+          <li><app-answer [message]="now.answer" [running]="now.running" [error]="now.error" /></li>
+        }
+      </ol>
+    }
+    <div #end class="scroll-mb-48"></div>
+
+    <form
+      class="sticky bottom-0 z-10 mt-5 rounded-t-2xl border border-line bg-panel p-3 lg:rounded-2xl"
+      (submit)="$event.preventDefault(); send(draft())"
+    >
+      @if (sendError(); as error) {
+        <app-notice tone="bad" class="mb-3">{{ error }}</app-notice>
+      }
+      <label class="sr-only" for="question">Your question</label>
+      <textarea
+        #box
+        id="question"
+        rows="2"
+        maxlength="2000"
+        dir="auto"
+        placeholder="Ask a question about your documents"
+        class="block w-full resize-none bg-transparent px-2 py-1 text-reading placeholder:text-muted"
+        [value]="draft()"
+        (input)="draft.set(box.value)"
+        (keydown)="onKey($event)"
+      ></textarea>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <select
+          #scopeBox
+          class="field min-w-0 flex-1 sm:max-w-64"
+          aria-label="Search in"
+          (change)="scope.set(scopeBox.value)"
+        >
+          <option value="all" [selected]="scope() === 'all'">All documents</option>
+          @if (folders.data()?.length) {
+            <optgroup label="Folders">
+              @for (f of folders.data(); track f.id) {
+                <option [value]="'folder:' + f.id" [selected]="scope() === 'folder:' + f.id">
+                  {{ f.name }}
+                </option>
+              }
+            </optgroup>
+          }
+          <optgroup label="One document">
+            @for (d of documents(); track d.id) {
+              <option [value]="'doc:' + d.id" [selected]="scope() === 'doc:' + d.id">
+                {{ d.name }}
+              </option>
+            }
+          </optgroup>
+        </select>
+        @if (!llm.data()?.demo) {
+          <select
+            #levelBox
+            class="field"
+            aria-label="Explanation level"
+            (change)="level.set($any(levelBox.value))"
+          >
+            @for (l of levels; track l.key) {
+              <option [value]="l.key" [selected]="level() === l.key">{{ l.label }}</option>
+            }
+          </select>
+        }
+        @if (busy()) {
+          <button type="button" class="btn ms-auto" (click)="stop()">
+            <svg lucideSquare size="14"></svg> Stop
+          </button>
+        } @else {
+          <button
+            type="submit"
+            class="btn btn-primary ms-auto"
+            [disabled]="!draft().trim() || !documents()?.length"
+          >
+            <svg lucideSend size="16"></svg> Ask
+          </button>
+        }
+      </div>
+    </form>
+  </div>
+</div>
+
+@switch (dialog()) {
+  @case ('rename') {
+    <app-name-dialog
+      heading="Rename conversation"
+      label="Title"
+      submitLabel="Rename"
+      [initial]="title() ?? ''"
+      [action]="rename"
+      (closed)="dialog.set(null)"
+    />
+  }
+  @case ('delete') {
+    <app-confirm-dialog
+      heading="Delete conversation?"
+      confirmLabel="Delete"
+      [action]="remove"
+      (closed)="dialog.set(null)"
+    >
+      All questions and answers in it will be removed. Your documents are kept.
+    </app-confirm-dialog>
+  }
+}

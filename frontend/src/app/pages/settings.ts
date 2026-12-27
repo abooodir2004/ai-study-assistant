@@ -1,19 +1,27 @@
 import { Component, computed } from '@angular/core';
 import { live } from '../core/live';
 import type { SystemInfo } from '../core/models';
+import { LlmSettings } from '../shared/llm-settings';
 import { LoadState } from '../shared/load-state';
 import { Notice } from '../shared/notice';
+import { SearchSettings } from '../shared/search-settings';
 
 @Component({
   selector: 'app-settings',
-  imports: [LoadState, Notice],
+  imports: [LlmSettings, LoadState, Notice, SearchSettings],
   template: `
     <header class="mb-6">
       <h1 class="page-title">Settings</h1>
-      <p class="mt-1 text-sm text-soft">How this installation is configured right now.</p>
+      <p class="mt-1 text-sm text-soft">
+        The AI model, the search, and how this installation is configured.
+      </p>
     </header>
+    <div class="mb-5 space-y-5">
+      <app-llm-settings />
+      <app-search-settings />
+    </div>
     @if (system.data(); as s) {
-      <div class="grid gap-5 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section class="glass card">
           <h2 class="mb-2 font-semibold">Uploads and storage</h2>
           <dl class="divide-y divide-line/50 text-sm">
@@ -36,13 +44,6 @@ import { Notice } from '../shared/notice';
               Everything else works without it. The README explains how to install Tesseract.
             </p>
           }
-        </section>
-        <section class="glass card lg:col-span-2">
-          <h2 class="mb-2 font-semibold">AI provider</h2>
-          <p class="text-sm text-soft">
-            Choosing Claude, OpenAI or another provider arrives in Phase 2. Keys will be stored by
-            the backend and never sent to this page.
-          </p>
         </section>
       </div>
     } @else {

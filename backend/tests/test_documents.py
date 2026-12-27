@@ -20,7 +20,7 @@ def test_pdf_keeps_page_numbers(client, upload, finished):
 
     assert document["status"] == "ready"
     assert (document["unit"], document["page_count"]) == ("page", 3)
-    assert [s["status"] for s in document["steps"]] == ["done", "done"]
+    assert [s["status"] for s in document["steps"]] == ["done"] * 7
     assert all(s["duration_ms"] >= 0 for s in document["steps"])
     second = pages(client, document["id"], offset=1, limit=1)
     assert second["total"] == 3
@@ -140,7 +140,8 @@ def test_samples_load_once_and_all_process(client, finished):
 def test_dashboard_counts_real_data(client, upload, finished):
     empty = client.get("/api/dashboard").json()
     assert (empty["documents"], empty["pages"]) == (0, 0)
-    assert empty["questions_asked"] is None  # not built yet, so not a zero
+    assert empty["questions_asked"] == 0
+    assert empty["quizzes_generated"] is None  # not built yet, so not a zero
 
     finished(upload(("a.pdf", make_pdf("one two", "three")))["accepted"][0]["id"])
     full = client.get("/api/dashboard").json()

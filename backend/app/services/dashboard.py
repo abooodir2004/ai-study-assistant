@@ -6,7 +6,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.db.models import Activity, Document, DocumentStatus, now
+from app.db.models import Activity, Conversation, Document, DocumentStatus, Message, now
 from app.schemas.api import DashboardOut, DayCount, TypeCount
 
 CHART_DAYS = 14
@@ -43,7 +43,7 @@ def build_dashboard(db: Session) -> DashboardOut:
         processing=by_status.get(DocumentStatus.QUEUED, 0)
         + by_status.get(DocumentStatus.PROCESSING, 0),
         failed=by_status.get(DocumentStatus.FAILED, 0),
-        questions_asked=None,
+        questions_asked=db.scalar(select(func.count()).where(Message.role == "user")) or 0,
         quizzes_generated=None,
         learning_progress=None,
         pages_by_day=[DayCount(day=d, pages=per_day[d]) for d in days],
@@ -58,6 +58,9 @@ def build_dashboard(db: Session) -> DashboardOut:
                 .order_by(Document.created_at.desc())
                 .limit(5)
             )
+        ),
+        recent_conversations=list(
+            db.scalars(select(Conversation).order_by(Conversation.updated_at.desc()).limit(5))
         ),
         recent_activity=list(db.scalars(select(Activity).order_by(Activity.id.desc()).limit(8))),
     )
