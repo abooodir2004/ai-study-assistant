@@ -14,7 +14,7 @@ import {
   LucideSquareStack,
 } from '@lucide/angular';
 
-export const CURRENT_PHASE = 1;
+export const CURRENT_PHASE = 2;
 
 /** The order here is the order in the sidebar. */
 export interface NavItem {
@@ -29,21 +29,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { path: '/', label: 'Dashboard', icon: LucideLayoutDashboard, phase: 1 },
   { path: '/documents', label: 'My Documents', icon: LucideFileStack, phase: 1 },
-  {
-    path: '/chat',
-    label: 'AI Chat',
-    icon: LucideMessagesSquare,
-    phase: 2,
-    plan: {
-      summary: 'Ask questions and get answers that cite the page they came from.',
-      features: [
-        'Answers built from passages found in your documents',
-        'Citations with document name and page number',
-        'A clear message when your documents do not contain the answer',
-      ],
-      concepts: ['Chunking', 'Embeddings', 'Vector search', 'RAG', 'Prompt engineering'],
-    },
-  },
+  { path: '/chat', label: 'AI Chat', icon: LucideMessagesSquare, phase: 2 },
   {
     path: '/summarizer',
     label: 'Summarizer',

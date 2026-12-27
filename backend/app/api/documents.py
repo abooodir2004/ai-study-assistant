@@ -2,9 +2,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Query, UploadFile
 
-from app.api.deps import AppSettings, Db, PipelineWorker
+from app.api.deps import AppSettings, Db, Engine, PipelineWorker
 from app.core.errors import InvalidFileError
-from app.schemas.api import DocumentOut, DocumentUpdate, PageList, RejectedFile, UploadResult
+from app.schemas.api import (
+    ChunkList,
+    DocumentOut,
+    DocumentUpdate,
+    PageList,
+    RejectedFile,
+    UploadResult,
+)
 from app.services import documents as service
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -66,6 +73,19 @@ def get_pages(
     return {"total": total, "items": items}
 
 
+@router.get("/{document_id}/chunks", response_model=ChunkList)
+def get_chunks(
+    document_id: str,
+    db: Db,
+    engine: Engine,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    """The passages that search works with, and the start of each vector."""
+    total, items = service.list_chunks(db, engine, document_id, offset, limit)
+    return {"total": total, "items": items}
+
+
 @router.patch("/{document_id}", response_model=DocumentOut)
 def update_document(document_id: str, body: DocumentUpdate, db: Db):
     """Rename a document or move it to another folder."""
@@ -82,5 +102,5 @@ def reprocess_document(document_id: str, db: Db, worker: PipelineWorker):
 
 
 @router.delete("/{document_id}", status_code=204)
-def delete_document(document_id: str, db: Db, settings: AppSettings):
-    service.delete_document(db, settings, document_id)
+def delete_document(document_id: str, db: Db, settings: AppSettings, engine: Engine):
+    service.delete_document(db, settings, engine, document_id)

@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.db.models import Document, DocumentStatus
 from app.db.session import SessionLocal
 from app.main import create_app
-from tests.conftest import make_pdf
+from tests.conftest import FakeEmbedder, make_pdf
 
 
 def office_zip(main_part: str, extra: dict[str, bytes] | None = None) -> bytes:
@@ -116,7 +116,7 @@ def test_interrupted_work_resumes_after_restart(settings, client, upload, finish
     with SessionLocal() as db:  # pretend the server died half-way
         db.get(Document, document_id).status = DocumentStatus.PROCESSING
         db.commit()
-    with TestClient(create_app(settings), base_url="http://localhost") as restarted:
+    with TestClient(create_app(settings, FakeEmbedder()), base_url="http://localhost") as restarted:
         for _ in range(200):
             status = restarted.get(f"/api/documents/{document_id}").json()["status"]
             if status == "ready":

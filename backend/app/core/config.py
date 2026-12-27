@@ -1,13 +1,14 @@
 """Application settings, read from environment variables or backend/.env.
 
 Every tunable value lives here so that nothing secret or machine-specific is
-hard-coded elsewhere. Phase 2 will add the LLM provider keys to this class.
+hard-coded elsewhere. Choices made on the Settings page are stored in the database
+instead (services/preferences.py).
 """
 
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -30,6 +31,15 @@ class Settings(BaseSettings):
     ocr_language: str = "eng"
     tesseract_cmd: str = ""  # full path, only needed when tesseract is not on PATH
 
+    # SecretStr prints as ***, so a key cannot end up in a log by accident.
+    anthropic_api_key: SecretStr = SecretStr("")
+    openai_api_key: SecretStr = SecretStr("")
+    # Any server that speaks OpenAI's chat format, for example Ollama on this computer.
+    compatible_base_url: str = ""
+    compatible_api_key: SecretStr = SecretStr("")
+
+    model_dir: Path | None = None  # the embedding model; empty = data_dir/models
+
     # Comma-separated. Browser origins and Host headers this API accepts.
     allowed_origins: str = "http://localhost:4200,http://127.0.0.1:4200"
     allowed_hosts: str = "localhost,127.0.0.1"
@@ -39,6 +49,14 @@ class Settings(BaseSettings):
     @property
     def upload_dir(self) -> Path:
         return self.data_dir / "uploads"
+
+    @property
+    def resolved_model_dir(self) -> Path:
+        return self.model_dir or self.data_dir / "models"
+
+    @property
+    def vector_dir(self) -> Path:
+        return self.data_dir / "vectors"
 
     @property
     def resolved_database_url(self) -> str:

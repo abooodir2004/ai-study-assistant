@@ -1,0 +1,132 @@
+<section class="glass card">
+  <h2 class="font-semibold">Search in your documents</h2>
+  @if (settings.data(); as s) {
+    <p class="mt-1 text-sm text-soft">
+      {{ s.vectors | plural: 'vector' }} from {{ s.indexed_documents | plural: 'document' }}, made
+      by {{ s.embedding_model }} ({{ s.dimensions }} numbers each) on this computer.
+    </p>
+    @if (error(); as message) {
+      <app-notice tone="bad" class="mt-4">{{ message }}</app-notice>
+    }
+    @if (s.indexing) {
+      <app-notice class="mt-4">Processing {{ s.indexing | plural: 'document' }}…</app-notice>
+    } @else if (s.outdated_documents) {
+      <app-notice tone="warn" class="mt-4">
+        {{ s.outdated_documents | plural: 'document' }} still use other chunk settings.
+        <button type="button" class="link" [disabled]="busy()" (click)="reindex()">
+          Index again
+        </button>
+      </app-notice>
+    }
+
+    <div class="mt-6 grid gap-8 lg:grid-cols-2">
+      <form class="space-y-5" (submit)="$event.preventDefault(); saveChunking()">
+        <h3 class="text-sm font-semibold">How documents are split</h3>
+        <label class="block text-sm text-soft">
+          Strategy
+          <select
+            #strategyBox
+            class="field mt-1.5 w-full"
+            (change)="strategy.set($any(strategyBox.value))"
+          >
+            <option value="sentence" [selected]="strategy() === 'sentence'">Whole sentences</option>
+            <option value="fixed" [selected]="strategy() === 'fixed'">
+              Fixed length, may cut a sentence
+            </option>
+          </select>
+        </label>
+        <label class="block text-sm text-soft">
+          <span class="flex justify-between">
+            Chunk size <span class="text-ink tabular-nums">{{ size() }} tokens</span>
+          </span>
+          <input
+            #sizeBox
+            type="range"
+            min="40"
+            max="250"
+            step="10"
+            class="mt-2 w-full accent-primary"
+            [value]="size()"
+            (input)="size.set(sizeBox.valueAsNumber)"
+          />
+          <span class="text-xs text-muted">
+            Small chunks match precisely but may lose the context around them. Large chunks keep the
+            context but mix several topics in one vector. This model reads at most
+            {{ s.max_tokens }} tokens.
+          </span>
+        </label>
+        <label class="block text-sm text-soft">
+          <span class="flex justify-between">
+            Overlap <span class="text-ink tabular-nums">{{ overlap() }} tokens</span>
+          </span>
+          <input
+            #overlapBox
+            type="range"
+            min="0"
+            step="5"
+            class="mt-2 w-full accent-primary"
+            [max]="maxOverlap()"
+            [value]="overlap()"
+            (input)="wantedOverlap.set(overlapBox.valueAsNumber)"
+          />
+          <span class="text-xs text-muted">
+            Text repeated from the previous chunk, so an idea on the border is not cut in two.
+          </span>
+        </label>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="!chunkingChanged() || busy() || s.indexing"
+        >
+          Save and index again
+        </button>
+      </form>
+
+      <form class="space-y-5" (submit)="$event.preventDefault(); saveRetrieval()">
+        <h3 class="text-sm font-semibold">What is found for a question</h3>
+        <label class="block text-sm text-soft">
+          <span class="flex justify-between">
+            Passages (Top-K) <span class="text-ink tabular-nums">{{ topK() }}</span>
+          </span>
+          <input
+            #topKBox
+            type="range"
+            min="1"
+            max="12"
+            class="mt-2 w-full accent-primary"
+            [value]="topK()"
+            (input)="topK.set(topKBox.valueAsNumber)"
+          />
+          <span class="text-xs text-muted">
+            More passages miss less, but cost more tokens and bring in text that does not help.
+          </span>
+        </label>
+        <label class="block text-sm text-soft">
+          <span class="flex justify-between">
+            Minimum similarity
+            <span class="text-ink tabular-nums">{{ minScore().toFixed(2) }}</span>
+          </span>
+          <input
+            #scoreBox
+            type="range"
+            min="0"
+            max="0.9"
+            step="0.05"
+            class="mt-2 w-full accent-primary"
+            [value]="minScore()"
+            (input)="minScore.set(scoreBox.valueAsNumber)"
+          />
+          <span class="text-xs text-muted">
+            Weaker matches are not used. Too high, and real answers are missed. Too low, and
+            unrelated passages get through.
+          </span>
+        </label>
+        <button type="submit" class="btn btn-primary" [disabled]="!retrievalChanged() || busy()">
+          Save
+        </button>
+      </form>
+    </div>
+  } @else {
+    <app-load-state class="mt-4 block" [source]="settings" />
+  }
+</section>

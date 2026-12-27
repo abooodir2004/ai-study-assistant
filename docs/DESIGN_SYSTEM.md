@@ -78,12 +78,14 @@ These classes are defined in [`styles.css`](../frontend/src/styles.css).
 | `field` | Text input or select | focus |
 | `chip` | Filter you switch on; set `aria-pressed` | hover, focus, pressed |
 | `glass card` | A section of a page | none |
-| `tag` | Short label such as "Phase 2" | none |
+| `tag` | Short label such as "Phase 3" | none |
+| `answer` | Formatted text written by a model: headings, lists, code, tables, formulas | none |
 | `page-title` | The one `h1` of a page | none |
 | `link` | Link inside text | hover, focus |
 
 `app-notice`, `app-status-badge`, `app-dialog` and `app-load-state` in `src/app/shared/` cover
-messages, document status, dialogs, and loading or failed data.
+messages, document status, dialogs, and loading or failed data. `app-answer` shows an answer with its
+sources and steps, and `app-vector` draws the first numbers of an embedding.
 
 ## Rules, and how they are checked
 

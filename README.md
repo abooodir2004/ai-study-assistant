@@ -6,14 +6,18 @@ It is built in phases, and each phase is a working app.
 | Phase | Contents | State |
 |---|---|---|
 | 1 | Dashboard, uploads, text extraction, OCR, folders, preview | **Built** |
-| 2 | Chunking, embeddings, vector search, cited answers from an LLM | Planned |
+| 2 | Chunking, embeddings, vector search, cited answers from an LLM | **Built** |
 | 3 | Summaries, quizzes, maths explanations, flashcards | Planned |
 | 4 | Visual lab that shows each AI stage at work | Planned |
 | 5 | Document comparison, evaluation, learning analytics | Planned |
 
-Pages for later phases are in the menu and marked with their phase. No API key is needed for Phase 1.
+Pages for later phases are in the menu and marked with their phase.
 
-Built with Angular, FastAPI and SQLite.
+No API key is needed. Without one, AI Chat runs in a labeled **demo mode**: the search is real, and the
+answer is made of sentences copied from your documents. [Connect a model](#connect-a-language-model) to
+get written explanations.
+
+Built with Angular, FastAPI, SQLite, ChromaDB and a local embedding model.
 
 ## Run it on Windows
 
@@ -40,6 +44,12 @@ npm start
 Open <http://localhost:4200> and choose **Load sample documents**. Next time, only the last line of
 each block is needed.
 
+The first document takes longer, because the backend downloads the embedding model (about 80 MB) once.
+After that, indexing and searching work without the internet.
+
+**Coming from Phase 1?** Stop both terminals, then run the `pip install` and `npm install` lines again.
+Your documents are kept, and the backend makes them searchable when it starts.
+
 If PowerShell refuses to run `npm`, use `npm.cmd` instead.
 
 <details><summary>macOS and Linux</summary>
@@ -52,6 +62,24 @@ cd frontend && npm install && npm start
 ```
 
 </details>
+
+### Connect a language model
+
+1. Copy `backend/.env.example` to `backend/.env` and fill in **one** of these lines:
+
+   | Provider | Line in `.env` | Cost |
+   |---|---|---|
+   | Claude | `ANTHROPIC_API_KEY=...` | Paid per token |
+   | OpenAI | `OPENAI_API_KEY=...` | Paid per token |
+   | Any server with an OpenAI-style API, such as [Ollama](https://ollama.com) | `COMPATIBLE_BASE_URL=http://localhost:11434/v1` | Free when it runs on your computer |
+
+2. Restart the backend.
+3. On the **Settings** page choose the provider and model, then **Save** and **Test connection**.
+
+The provider receives your question, the last few messages and the passages that were found, not whole
+documents. A key belongs only in `backend/.env`. Never put it in the frontend or in Git. Claude Opus 5.6
+and Claude Sonnet 5.6 can pass a declined request to another Claude model; this fallback is switched on.
+Opus 5.6 also requires an account with 30-day data retention.
 
 ### Optional: read scanned PDFs
 
@@ -77,6 +105,9 @@ npm run check:tokens                  # colors come from the design system
 npm run build                         # type check and production build
 ```
 
+To see how chunk size changes the search, run `.venv\Scripts\python -m scripts.measure_retrieval` in
+`backend`. It asks 33 questions about the sample documents with nine chunk settings.
+
 ## Project structure
 
 ```
@@ -94,10 +125,21 @@ backend/
       storage.py       original files on disk
       documents.py     document and folder rules
       dashboard.py     dashboard numbers
+      preferences.py   choices made on the Settings page
+      rag/             Phase 2, in the order a question travels
+        chunking.py      pages to passages
+        embeddings.py    text to vectors
+        vector_store.py  saves and searches vectors (ChromaDB)
+        retrieval.py     finds the passages for a question
+        prompt.py        builds the text for the language model
+        citations.py     removes invented citations
+        demo.py          answers without a language model
+        chat.py          runs the steps above and saves the answer
+      llm/             one file per kind of provider, and the price list
     db/                tables and database connection
     core/              settings, errors, request checks
   sample_data/         five sample documents
-  scripts/             recreates the samples
+  scripts/             recreates the samples, measures the search
   tests/
 frontend/src/app/
   app.ts, app.routes.ts  page frame, menu and addresses
@@ -109,8 +151,14 @@ docs/                  architecture and API
 
 More detail: [architecture](docs/ARCHITECTURE.md), [API](docs/API.md) and [design system](docs/DESIGN_SYSTEM.md).
 
-## Known limits in Phase 1
+## Known limits
 
+- The embedding model understands English best. With a language model connected, a question in another
+  language is translated for the search. Documents in other languages are found less reliably.
+- A passage about a similar subject can pass the minimum similarity although it holds no answer. The
+  language model is told to say so, but it can still be wrong. Open the sources to check.
+- Costs in the app are estimates from a price list in the code, not your bill.
+- Claude and OpenAI were tested against a local stand-in server, not with a real account.
 - One user, on their own computer. There is no login, so do not put it on the internet.
 - DOCX and TXT files are divided into sections, because those formats store no page numbers.
 - Equations made with Word's equation editor are not extracted. The app warns you when this happens.

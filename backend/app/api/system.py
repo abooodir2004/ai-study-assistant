@@ -25,7 +25,7 @@ def system_info(settings: AppSettings, db: Db):
     """Non-secret facts about this installation. API keys must never be added here."""
     ocr_status = ocr.status(settings)
     return SystemOut(
-        phase=1,
+        phase=2,
         database=db.get_bind().dialect.name,
         max_upload_mb=settings.max_upload_mb,
         max_files_per_upload=settings.max_files_per_upload,

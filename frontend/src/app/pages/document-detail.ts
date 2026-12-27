@@ -1,9 +1,10 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, numberAttribute } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft } from '@lucide/angular';
+import { LucideArrowLeft, LucideMessagesSquare } from '@lucide/angular';
 import { FileSizePipe, PluralPipe, TimeAgoPipe } from '../core/format';
 import { isActive, live } from '../core/live';
 import type { Folder, StudyDocument } from '../core/models';
+import { ChunkList } from '../shared/chunk-list';
 import { DocumentActions } from '../shared/document-actions';
 import { LoadState } from '../shared/load-state';
 import { Notice } from '../shared/notice';
@@ -14,9 +15,11 @@ import { TextPreview } from '../shared/text-preview';
 @Component({
   selector: 'app-document-detail',
   imports: [
+    ChunkList,
     DocumentActions,
     LoadState,
     LucideArrowLeft,
+    LucideMessagesSquare,
     Notice,
     Pipeline,
     RouterLink,
@@ -28,6 +31,8 @@ import { TextPreview } from '../shared/text-preview';
 export class DocumentDetail {
   /** Comes from the address: /documents/:id */
   readonly id = input.required<string>();
+  /** Comes from ?page=4, which is where a citation in the chat leads. */
+  readonly page = input(1, { transform: (value: unknown) => numberAttribute(value, 1) });
 
   private readonly router = inject(Router);
   protected readonly folders = live<Folder[]>(() => '/api/folders');

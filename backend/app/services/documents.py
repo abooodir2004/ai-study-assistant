@@ -4,15 +4,17 @@ import logging
 from pathlib import Path
 from typing import BinaryIO
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import Settings
 from app.core.errors import ConflictError, InvalidFileError, NotFoundError
-from app.db.models import Document, DocumentStatus, Folder, Page, new_id
+from app.db.models import Chunk, Document, DocumentStatus, Folder, Page, Source, new_id
+from app.services import preferences
 from app.services.activity import log_activity
-from app.services.pipeline import reset_steps, reset_steps_in_place
+from app.services.pipeline import queue_for_indexing, reset_steps
+from app.services.rag.engine import RagEngine
 from app.services.storage import FileStorage
 from app.services.validation import file_type_from_name, validate_content
 
@@ -98,6 +100,27 @@ def list_pages(db: Session, document_id: str, offset: int, limit: int) -> tuple[
     return total, list(pages)
 
 
+def list_chunks(
+    db: Session, engine: RagEngine, document_id: str, offset: int, limit: int
+) -> tuple[int, list[dict]]:
+    """Chunks with the first few numbers of their vectors, read from ChromaDB."""
+    get_document(db, document_id)
+    matching = select(Chunk).where(Chunk.document_id == document_id)
+    total = db.scalar(select(func.count()).select_from(matching.subquery())) or 0
+    chunks = list(db.scalars(matching.order_by(Chunk.position).offset(offset).limit(limit)))
+    vectors = engine.store.vectors([c.id for c in chunks]) if chunks else {}
+    return total, [
+        {
+            "position": c.position,
+            "page_number": c.page_number,
+            "text": c.text,
+            "token_count": c.token_count,
+            "vector_start": [float(x) for x in vectors[c.id][:8]] if c.id in vectors else [],
+        }
+        for c in chunks
+    ]
+
+
 def update_document(db: Session, document_id: str, changes: dict) -> Document:
     document = get_document(db, document_id)
     if changes.get("name"):
@@ -110,14 +133,17 @@ def update_document(db: Session, document_id: str, changes: dict) -> Document:
     return document
 
 
-def delete_document(db: Session, settings: Settings, document_id: str) -> None:
+def delete_document(db: Session, settings: Settings, engine: RagEngine, document_id: str) -> None:
     document = get_document(db, document_id)
     if document.status == DocumentStatus.PROCESSING:
         raise ConflictError("This document is being processed. Delete it when that finishes.")
     file_type, name = document.file_type, document.name
-    db.delete(document)  # pages and steps go with it (ON DELETE CASCADE)
+    # Old answers stay, but the passages they quoted from this document are erased.
+    db.execute(update(Source).where(Source.document_id == document_id).values(text=""))
+    db.delete(document)  # pages, steps and chunks go with it (ON DELETE CASCADE)
     log_activity(db, "document_deleted", f"Deleted “{name}”")
     db.commit()
+    engine.store.delete_document(document_id)
     FileStorage(settings).delete(document_id, file_type)
 
 
@@ -127,9 +153,24 @@ def requeue_document(db: Session, document_id: str) -> Document:
         raise ConflictError("This document is already being processed.")
     document.status = DocumentStatus.QUEUED
     document.error_message = None
-    reset_steps_in_place(document)
+    reset_steps(document)
     db.commit()
     return document
+
+
+def requeue_index(db: Session, embedding_model: str, only_outdated: bool) -> list[str]:
+    """Queue processed documents for new chunks and vectors. Returns their ids."""
+    options = preferences.chunking(db)
+    ready = select(Document).where(Document.status == DocumentStatus.READY)
+    queued = []
+    for document in list(db.scalars(ready.order_by(Document.created_at))):
+        current = document.index and options.matches(document.index, embedding_model)
+        if only_outdated and current:
+            continue
+        queue_for_indexing(document)
+        queued.append(document.id)
+    db.commit()
+    return queued
 
 
 def get_folder(db: Session, folder_id: str) -> Folder:
